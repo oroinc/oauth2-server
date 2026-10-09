@@ -115,7 +115,7 @@ class OAuth2Provider implements AuthenticationProviderInterface
         return $client;
     }
 
-    private function getUser(Client $client, ServerRequestInterface $request): object
+    protected function getUser(Client $client, ServerRequestInterface $request): object
     {
         $ownerClass = $client->getOwnerEntityClass();
         $ownerId = $client->getOwnerEntityId();
