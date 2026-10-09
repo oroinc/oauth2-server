@@ -2,6 +2,7 @@
 
 namespace Oro\Bundle\OAuth2ServerBundle\DependencyInjection\Security\Factory;
 
+use Oro\Bundle\OAuth2ServerBundle\Security\Authenticator\FrontendOAuth2Authenticator;
 use Oro\Bundle\OAuth2ServerBundle\Security\Authenticator\OAuth2Authenticator;
 use Oro\Bundle\OAuth2ServerBundle\Security\VisitorUserProvider;
 use Symfony\Bundle\SecurityBundle\DependencyInjection\Security\Factory\AuthenticatorFactoryInterface;
@@ -24,9 +25,13 @@ class OAuth2Factory implements AuthenticatorFactoryInterface
         string $userProviderId
     ): string {
         $authenticatorId = self::AUTHENTICATOR_SERVICE . '.' . $firewallName;
+        $isVisitorFirewall = $this->isVisitorFirewall($config);
 
-        $container
-            ->register($authenticatorId, OAuth2Authenticator::class)
+        $authenticator = $container
+            ->register(
+                $authenticatorId,
+                $isVisitorFirewall ? FrontendOAuth2Authenticator::class : OAuth2Authenticator::class
+            )
             ->addArgument(new Reference('logger'))
             ->addArgument(new Reference('oro_oauth2_server.client_manager'))
             ->addArgument(new Reference('doctrine'))
@@ -36,9 +41,18 @@ class OAuth2Factory implements AuthenticatorFactoryInterface
             ->addArgument(new Reference('oro_api.security.authenticator.feature_checker'))
             ->addArgument($firewallName)
             ->addArgument(
-                $this->isVisitorFirewall($config) ? $this->createAnonymousCustomerUserRolesProvider() : null
+                $isVisitorFirewall
+                    ? $this->createAnonymousCustomerUserRolesProvider()
+                    : null
             )
         ;
+
+        if ($isVisitorFirewall) {
+            $authenticator->addMethodCall(
+                'setClientOwnerScopeValidator',
+                [new Reference('oro_oauth2_server.security.client_owner_scope_validator')]
+            );
+        }
 
         return $authenticatorId;
     }
