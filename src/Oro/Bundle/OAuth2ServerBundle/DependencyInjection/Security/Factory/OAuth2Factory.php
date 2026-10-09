@@ -32,7 +32,11 @@ class OAuth2Factory implements SecurityFactoryInterface
         $definition = new ChildDefinition(self::AUTHENTICATION_PROVIDER_SERVICE);
         if ($this->isVisitorFirewall($config)) {
             $definition->setClass(VisitorOAuth2Provider::class)
-                ->addArgument(new Reference('oro_customer.authentication.anonymous_customer_user_roles_provider'));
+                ->addArgument(new Reference('oro_customer.authentication.anonymous_customer_user_roles_provider'))
+                ->addMethodCall(
+                    'setClientOwnerScopeValidator',
+                    [new Reference('oro_oauth2_server.security.client_owner_scope_validator')]
+                );
         }
 
         $providerId = self::AUTHENTICATION_PROVIDER_SERVICE . '.' . $id;
