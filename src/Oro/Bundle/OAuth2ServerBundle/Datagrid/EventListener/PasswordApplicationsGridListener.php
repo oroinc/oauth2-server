@@ -11,18 +11,14 @@ use Oro\Bundle\FeatureToggleBundle\Checker\FeatureChecker;
 class PasswordApplicationsGridListener
 {
     public function __construct(
-        private FeatureChecker $featureChecker
+        protected readonly FeatureChecker $featureChecker,
+        protected readonly string $loginPasswordFeature
     ) {
     }
 
     public function onBuildBefore(BuildBefore $event): void
     {
-        $isFrontend = $event->getDatagrid()->getParameters()->get('frontend', false);
-        if ($isFrontend && $this->featureChecker->isFeatureEnabled('customer_user_login_password')) {
-            return;
-        }
-
-        if (!$isFrontend && $this->featureChecker->isFeatureEnabled('user_login_password')) {
+        if ($this->featureChecker->isFeatureEnabled($this->loginPasswordFeature)) {
             return;
         }
 

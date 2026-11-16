@@ -29,7 +29,7 @@
         {% endif %}
         {{ dataGrid.renderGrid(
             isFrontend ? 'oauth-client-frontend-grid' : 'oauth-client-backend-grid',
-            { frontend: isFrontend, '_grid_view': {'_disabled': true} },
+            { '_grid_view': {'_disabled': true} },
             { cssClass: 'inner-grid' }
         ) }}
     </div>

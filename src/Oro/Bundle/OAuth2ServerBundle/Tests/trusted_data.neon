@@ -4,6 +4,7 @@ trusted_data:
         Oro\Bundle\OAuth2ServerBundle\Entity\Cleaner\ClientCleaner:
             cleanUp:
                 ownerEntityClass: true
+    properties:
         Oro\Bundle\OAuth2ServerBundle\Datagrid\EventListener\OwnerClientDatagridListener:
             getOwners:
                 ownerClass: true

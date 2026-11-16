@@ -82,7 +82,7 @@ datagrids:
             entity_pagination: false
             entityHint: oro.oauth2server.client.datagrid.entity_hint
 
-    oauth-client-backend-grid:
+    oauth-client-owned-grid:
         extends: oauth-client-grid
         source:
             query:
@@ -93,11 +93,6 @@ datagrids:
                     - client.lastUsedAt
                     - client.allApis
                     - client.apis
-                where:
-                    and:
-                        - client.frontend = :frontend
-            bind_parameters:
-                - frontend
         columns:
             apis:
                 label: oro.oauth2server.client.apis.label
@@ -148,8 +143,21 @@ datagrids:
                 link: update_link
                 acl_resource: oro_oauth2_edit
 
+    oauth-client-backend-grid:
+        extends: oauth-client-owned-grid
+        source:
+            query:
+                where:
+                    and:
+                        - client.frontend = false
+
     oauth-client-frontend-grid:
-        extends: oauth-client-backend-grid
+        extends: oauth-client-owned-grid
+        source:
+            query:
+                where:
+                    and:
+                        - client.frontend = true
         properties:
             view_link:
                 type:   url

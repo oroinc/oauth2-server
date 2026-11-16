@@ -134,13 +134,25 @@ services:
             - { name: kernel.event_listener, event: oro_datagrid.datagrid.build.before.oauth-client-grid, method: onBuildBefore }
             - { name: kernel.event_listener, event: oro_datagrid.datagrid.build.after.oauth-client-grid, method: onBuildAfter }
 
-    oro_oauth2_server.event_listener.datagrid.clients.add_owners:
+    oro_oauth2_server.event_listener.datagrid.clients.add_owners.backend:
         class: Oro\Bundle\OAuth2ServerBundle\Datagrid\EventListener\OwnerClientDatagridListener
         arguments:
             - '@doctrine'
+            - 'Oro\Bundle\UserBundle\Entity\User'
+            - 'oro.user.entity_label'
         tags:
             - { name: kernel.event_listener, event: oro_datagrid.orm_datasource.result.after.oauth-client-backend-grid, method: addOwnerData }
             - { name: kernel.event_listener, event: oro_datagrid.datagrid.build.after.oauth-client-backend-grid, method: addOwnerColumn }
+
+    oro_oauth2_server.event_listener.datagrid.clients.add_owners.frontend:
+        class: Oro\Bundle\OAuth2ServerBundle\Datagrid\EventListener\OwnerClientDatagridListener
+        arguments:
+            - '@doctrine'
+            - 'Oro\Bundle\CustomerBundle\Entity\CustomerUser'
+            - 'oro.customer.customeruser.entity_label'
+        tags:
+            - { name: kernel.event_listener, event: oro_datagrid.orm_datasource.result.after.oauth-client-frontend-grid, method: addOwnerData }
+            - { name: kernel.event_listener, event: oro_datagrid.datagrid.build.after.oauth-client-frontend-grid, method: addOwnerColumn }
 
     oro_oauth2_server.event_listener.initialize_client_entity:
         class: Oro\Bundle\OAuth2ServerBundle\EventListener\InitializeClientEntityListener
@@ -564,12 +576,21 @@ services:
         tags:
             - { name: kernel.event_listener, event: kernel.view, method: onKernelView }
 
-    oro_oauth2_server.event_listener.datagrid.password_applications_grid_listener:
+    oro_oauth2_server.event_listener.datagrid.password_applications_grid_listener.backend:
         class: Oro\Bundle\OAuth2ServerBundle\Datagrid\EventListener\PasswordApplicationsGridListener
         arguments:
             - '@oro_featuretoggle.checker.feature_checker'
+            - 'user_login_password'
         tags:
             - { name: kernel.event_listener, event: oro_datagrid.datagrid.build.before.oauth-client-backend-grid, method: onBuildBefore }
+
+    oro_oauth2_server.event_listener.datagrid.password_applications_grid_listener.frontend:
+        class: Oro\Bundle\OAuth2ServerBundle\Datagrid\EventListener\PasswordApplicationsGridListener
+        arguments:
+            - '@oro_featuretoggle.checker.feature_checker'
+            - 'customer_user_login_password'
+        tags:
+            - { name: kernel.event_listener, event: oro_datagrid.datagrid.build.before.oauth-client-frontend-grid, method: onBuildBefore }
 
     oro_oauth2_server.event_listener.guest_access_request_listener:
         class: Oro\Bundle\OAuth2ServerBundle\EventListener\OldApiAccessRequestListener

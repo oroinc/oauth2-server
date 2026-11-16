@@ -17,6 +17,21 @@ The current file describes significant changes in the code that may affect the u
     * Added `\Oro\Bundle\OAuth2ServerBundle\Controller\LogoutController` (routes `oro_oauth2_server_frontend_logout` and `oro_oauth2_server_logout`).
     * Added the `logoutAllowed` and `postLogoutRedirectUris` fields to `\Oro\Bundle\OAuth2ServerBundle\Entity\Client` ("Enable Logout" and "Post-Logout URLs" on the OAuth application form). Logout is disabled by default.
     * Added the `end_session_endpoint` to the storefront and back-office OAuth authorization server metadata.
+* Added the `oauth-client-owned-grid` datagrid, the common parent of `oauth-client-backend-grid` and `oauth-client-frontend-grid`.
+
+### Changed
+
+#### OAuth2ServerBundle
+* `oauth-client-backend-grid` now always shows back-office user applications, and `oauth-client-frontend-grid` always shows customer user applications.
+* `oauth-client-frontend-grid` now extends `oauth-client-owned-grid` instead of `oauth-client-backend-grid`, so listeners of `oauth-client-backend-grid` events no longer run for it. Listen to `oauth-client-owned-grid` events to handle both grids.
+* Added the `$ownerClass` and `$ownerLabel` constructor arguments to `\Oro\Bundle\OAuth2ServerBundle\Datagrid\EventListener\OwnerClientDatagridListener`, and the `$loginPasswordFeature` constructor argument to `\Oro\Bundle\OAuth2ServerBundle\Datagrid\EventListener\PasswordApplicationsGridListener`.
+
+### Removed
+
+#### OAuth2ServerBundle
+* Removed the `frontend` parameter of `oauth-client-backend-grid` and `oauth-client-frontend-grid`; render `oauth-client-backend-grid` for back-office user applications and `oauth-client-frontend-grid` for customer user applications instead.
+* Removed the `oro_oauth2_server.event_listener.datagrid.clients.add_owners` and `oro_oauth2_server.event_listener.datagrid.password_applications_grid_listener` services; use the services with the same id and the `.backend` or `.frontend` suffix instead.
+* Removed the `oauth-client-frontend-grid` definition from the `default` storefront theme (`Resources/views/layouts/default/config/datagrids.yml`), because only the back-office renders this grid; customize the definition in `Resources/config/oro/datagrids.yml` instead.
 
 ## 6.0.0 (2024-03-30)
 
