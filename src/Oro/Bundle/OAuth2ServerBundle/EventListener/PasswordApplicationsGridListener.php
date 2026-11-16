@@ -17,7 +17,7 @@ class PasswordApplicationsGridListener
 
     public function onBuildBefore(BuildBefore $event): void
     {
-        $isFrontend = $event->getDatagrid()->getParameters()->get('frontend', false);
+        $isFrontend = \filter_var($event->getDatagrid()->getParameters()->get('frontend'), FILTER_VALIDATE_BOOLEAN);
         if ($isFrontend && $this->featureChecker->isFeatureEnabled('customer_user_login_password')) {
             return;
         }
