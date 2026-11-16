@@ -113,6 +113,7 @@ services:
             - '@doctrine'
         tags:
             - { name: kernel.event_listener, event: oro_datagrid.orm_datasource.result.after.oauth-client-backend-grid, method: addOwnerData }
+            - { name: kernel.event_listener, event: oro_datagrid.datagrid.build.before.oauth-client-backend-grid, method: normalizeFrontendParameter }
             - { name: kernel.event_listener, event: oro_datagrid.datagrid.build.after.oauth-client-backend-grid, method: addOwnerColumn }
 
     oro_oauth2_server.event_listener.initialize_client_entity:

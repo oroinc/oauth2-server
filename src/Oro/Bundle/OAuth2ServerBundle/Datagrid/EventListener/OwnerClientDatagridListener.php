@@ -5,6 +5,7 @@ namespace Oro\Bundle\OAuth2ServerBundle\Datagrid\EventListener;
 use Doctrine\Persistence\ManagerRegistry;
 use Oro\Bundle\CustomerBundle\Entity\CustomerUser;
 use Oro\Bundle\DataGridBundle\Event\BuildAfter;
+use Oro\Bundle\DataGridBundle\Event\BuildBefore;
 use Oro\Bundle\DataGridBundle\Event\OrmResultAfter;
 use Oro\Bundle\UserBundle\Entity\User;
 
@@ -21,10 +22,21 @@ class OwnerClientDatagridListener
         $this->doctrine = $doctrine;
     }
 
+    /**
+     * Converts the "frontend" parameter to a boolean, so the query and the owner lookup read the same value.
+     */
+    public function normalizeFrontendParameter(BuildBefore $event): void
+    {
+        $parameters = $event->getDatagrid()->getParameters();
+        if ($parameters->has('frontend')) {
+            $parameters->set('frontend', filter_var($parameters->get('frontend'), FILTER_VALIDATE_BOOLEAN));
+        }
+    }
+
     public function addOwnerColumn(BuildAfter $event): void
     {
         $datagrid = $event->getDatagrid();
-        $isFrontend = (bool)$datagrid->getParameters()->get('frontend');
+        $isFrontend = filter_var($datagrid->getParameters()->get('frontend'), FILTER_VALIDATE_BOOLEAN);
         $config = $datagrid->getConfig();
         $config->offsetSetByPath(
             '[columns]',
@@ -59,7 +71,7 @@ class OwnerClientDatagridListener
             return;
         }
 
-        $isFrontend = (bool)$event->getDatagrid()->getParameters()->get('frontend');
+        $isFrontend = filter_var($event->getDatagrid()->getParameters()->get('frontend'), FILTER_VALIDATE_BOOLEAN);
         $ownerClass = $isFrontend ? CustomerUser::class : User::class;
         $owners = $this->getOwners($ownerClass, array_unique($ownerIds));
         if (count($owners) === 0) {
