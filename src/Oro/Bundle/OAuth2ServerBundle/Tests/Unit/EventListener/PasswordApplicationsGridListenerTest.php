@@ -95,6 +95,28 @@ class PasswordApplicationsGridListenerTest extends TestCase
         $this->passwordApplicationsGridListener->onBuildBefore($event);
     }
 
+    public function testOnBuildBeforeOnEnabledFeatureWhenFrontendParameterIsStringFalse(): void
+    {
+        $parameters = new ParameterBag(['frontend' => 'false']);
+        $datagrid = $this->createMock(DatagridInterface::class);
+        $config = $this->createMock(DatagridConfiguration::class);
+        $event = new BuildBefore($datagrid, $config);
+
+        $datagrid->expects(self::once())
+            ->method('getParameters')
+            ->willReturn($parameters);
+
+        $this->featureChecker->expects(self::once())
+            ->method('isFeatureEnabled')
+            ->with('user_login_password')
+            ->willReturn(true);
+
+        $config->expects(self::never())
+            ->method('getOrmQuery');
+
+        $this->passwordApplicationsGridListener->onBuildBefore($event);
+    }
+
     public function testOnBuildBeforeOnDisabledFeature(): void
     {
         $parameters = new ParameterBag(['frontend' => false]);
