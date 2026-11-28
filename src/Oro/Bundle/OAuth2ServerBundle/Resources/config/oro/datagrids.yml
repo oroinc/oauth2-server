@@ -191,3 +191,11 @@ datagrids:
                             title: "@translator->trans(oro.oauth2server.client.dialog.edit_title)"
                             modal: true
                             width: 500
+
+    oauth2-service-account-users-select-grid:
+        extends: owner-users-select-grid
+        source:
+            query:
+                where:
+                    and:
+                        - u.serviceAccount = true
