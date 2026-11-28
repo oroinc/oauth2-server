@@ -11,6 +11,8 @@ use Oro\Bundle\UserBundle\Form\Type\OrganizationUserAclSelectType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 
 /**
  * The form for OAuth 2.0 client with owner field.
@@ -48,6 +50,19 @@ class SystemClientType extends AbstractClientType
         );
     }
 
+    #[\Override]
+    public function finishView(FormView $view, FormInterface $form, array $options): void
+    {
+        /** @var Client $client */
+        $client = $form->getData();
+        if (!$client->isFrontend()
+            && null === $client->getId()
+            && isset($view->children[self::OWNER_FIELD])
+        ) {
+            $view->children[self::OWNER_FIELD]->vars['configs']['component'] = 'service-account-user-autocomplete';
+        }
+    }
+
     /**
      * Adds owner field to form.
      */
@@ -59,17 +74,25 @@ class SystemClientType extends AbstractClientType
             return;
         }
 
+        $options = [
+            'required' => true,
+            'mapped' => false,
+            'label' => !$client->isFrontend()
+                ? 'oro.user.entity_label'
+                : 'oro.customer.customeruser.entity_label',
+            'disabled' => null !== $client->getId()
+        ];
+
+        if (!$client->isFrontend() && null === $client->getId()) {
+            $options['autocomplete_alias'] = 'oauth2_service_account_users';
+            $options['grid_name'] = 'oauth2-service-account-users-select-grid';
+            $options['tooltip'] = 'oro.oauth2server.client.owner.service_account.description';
+        }
+
         $event->getForm()->add(
             self::OWNER_FIELD,
             !$client->isFrontend() ? OrganizationUserAclSelectType::class : CustomerUserSelectType::class,
-            [
-                'required' => true,
-                'mapped'   => false,
-                'label'    => !$client->isFrontend()
-                    ? 'oro.user.entity_label'
-                    : 'oro.customer.customeruser.entity_label',
-                'disabled' => null !== $client->getId()
-            ]
+            $options
         );
 
         $ownerId = $client->getOwnerEntityId();

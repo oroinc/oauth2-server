@@ -8,6 +8,7 @@ oro_behat_extension:
                 - Oro\Bundle\EmailBundle\Tests\Behat\Context\EmailContext
                 - Oro\Bundle\ApiBundle\Tests\Behat\Context\ApiContext
                 - Oro\Bundle\SecurityBundle\Tests\Behat\Context\ACLContext
+                - Oro\Bundle\OAuth2ServerBundle\Tests\Behat\Context\ServiceAccountContext
             paths:
                 - '@OroOAuth2ServerBundle/Tests/Behat/Features'
 

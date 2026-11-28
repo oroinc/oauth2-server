@@ -7,5 +7,6 @@ oro:
                 count.message: A grant should be specified.
             owner:
                 not_null.message: This value should not be blank.
+                not_service_account.message: The application owner must be a Service Account.
             redirectUris:
                 not_empty.message: At least one redirect URL should be specified.

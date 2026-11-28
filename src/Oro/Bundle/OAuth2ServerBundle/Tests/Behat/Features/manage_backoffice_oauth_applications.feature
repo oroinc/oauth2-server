@@ -1,5 +1,4 @@
 @regression
-@fixture-OroOAuth2ServerBundle:manage_notifications_for_oauth_applications.yml
 
 Feature: Manage Backoffice OAuth Applications
   In order to use OAuth authorization
@@ -7,8 +6,28 @@ Feature: Manage Backoffice OAuth Applications
   I need to be able to manage backoffice OAuth applications with different grant types
 
   Scenario: Feature Background
-    Given I enable API
+    Given the administrator is a Service Account
+    And I load OAuth notifications fixture
+    And I enable API
     And I login as administrator
+
+
+  Scenario: Client Credentials owner selector shows only Service Accounts
+    When I go to System/User Management/OAuth Applications
+    And I click "Create OAuth Application"
+    And I fill form with:
+      | Grant Type | Client Credentials |
+    Then I should see the following options for "User" select in form "OroForm" pre-filled with "John":
+      | John Doe - admin@example.com (admin) |
+    And I should not see the following options for "User" select pre-filled with "Regular":
+      | Regular OAuth |
+    When I open select entity popup for field "User"
+    And I filter First Name as is equal to "John"
+    Then I should see "John" in grid
+    When I filter First Name as is equal to "Regular"
+    Then there are no records in grid
+    And I close ui dialog
+    And I click "Cancel"
 
   Scenario: Applications grid
     When I go to System/User Management/OAuth Applications

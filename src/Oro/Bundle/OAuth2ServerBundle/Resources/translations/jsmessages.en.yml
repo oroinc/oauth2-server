@@ -1,6 +1,10 @@
 oro:
     oauth2server:
         client:
+            owner:
+                service_account:
+                    none_available: No Service Accounts are available for selection.
+                    no_matches: No matching Service Accounts found.
             deactivate_confirm_title: Deactivate Confirmation
             deactivate_confirm_message: Are you sure you want to deactivate the application?
             deactivate_success: Deactivated successfully
