@@ -12,6 +12,7 @@ class ClientOwner extends Constraint
 {
     /** @var string */
     public $message = 'oro.oauth2server.client.owner.not_null.message';
+    public string $serviceAccountMessage = 'oro.oauth2server.client.owner.not_service_account.message';
 
     #[\Override]
     public function getTargets(): string|array

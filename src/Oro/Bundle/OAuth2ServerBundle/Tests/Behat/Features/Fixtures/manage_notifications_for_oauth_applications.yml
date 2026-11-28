@@ -8,3 +8,18 @@ Oro\Bundle\OAuth2ServerBundle\Entity\Client:
             - setOwnerEntity: ['Oro\\Bundle\\UserBundle\\Entity\\User', '<(@admin->getId())>']
         organization: '@organization'
 
+Oro\Bundle\UserBundle\Entity\User:
+    regularOauthUser:
+        username: regular_oauth_user
+        email: regular.oauth@example.org
+        firstName: Regular
+        lastName: OAuth
+        password: <userPassword(@regularOauthUser->username)>
+        enabled: true
+        serviceAccount: false
+        organization: '@organization'
+        organizations: ['@organization']
+        owner: '@business_unit'
+        businessUnits: ['@business_unit']
+        userRoles: ['@userRole']
+

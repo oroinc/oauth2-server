@@ -1,13 +1,14 @@
 @regression
 @ticket-BAP-18430
-@fixture-OroOAuth2ServerBundle:manage_notifications_for_oauth_applications.yml
 Feature: Manage Notifications for OAuth Applications
   In order to notify user about changes in OAuth applications
   As an Administrator
   I need to be able to create email templates and configure notification rules for a user OAuth applications
 
   Scenario: Feature Background
-    Given I enable API
+    Given the administrator is a Service Account
+    And I load OAuth notifications fixture
+    And I enable API
     And I login as administrator
     And go to System/ User Management/ Business Units
     And click edit Main in grid
