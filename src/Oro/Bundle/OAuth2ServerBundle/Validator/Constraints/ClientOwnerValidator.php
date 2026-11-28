@@ -4,6 +4,7 @@ namespace Oro\Bundle\OAuth2ServerBundle\Validator\Constraints;
 
 use Oro\Bundle\OAuth2ServerBundle\Entity\Client;
 use Oro\Bundle\OAuth2ServerBundle\Form\Type\SystemClientType;
+use Oro\Bundle\OAuth2ServerBundle\Security\ClientOwnerEligibilityChecker;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
@@ -13,6 +14,11 @@ use Symfony\Component\Validator\Exception\UnexpectedTypeException;
  */
 class ClientOwnerValidator extends ConstraintValidator
 {
+    public function __construct(
+        private readonly ClientOwnerEligibilityChecker $ownerEligibilityChecker
+    ) {
+    }
+
     /**
      * {@inheritdoc}
      */
@@ -34,6 +40,20 @@ class ClientOwnerValidator extends ConstraintValidator
             $this->context->buildViolation($constraint->message)
                 ->atPath(SystemClientType::OWNER_FIELD)
                 ->addViolation();
+
+            return;
+        }
+
+        if (!$this->ownerEligibilityChecker->isEligible($value)) {
+            $violation = $this->context->buildViolation(
+                $constraint->serviceAccountMessage
+            );
+
+            if (null === $value->getId()) {
+                $violation->atPath(SystemClientType::OWNER_FIELD);
+            }
+
+            $violation->addViolation();
         }
     }
 }

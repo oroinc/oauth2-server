@@ -1,6 +1,18 @@
 {% extends '@OroUI/actions/update.html.twig' %}
 {% import '@OroUI/macros.html.twig' as UI %}
 
+{% block content %}
+    {% if editingBlocked|default(false) %}
+        {% include '@OroOAuth2Server/Client/updateNotAllowedMessage.html.twig' %}
+
+        <div class="widget-actions">
+            <button class="btn" type="reset">{{ 'Close'|trans }}</button>
+        </div>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock content %}
+
 {% block content_data %}
     {% if not form.vars.valid and form.vars.errors|length %}
         <div class="alert alert-error" role="alert">

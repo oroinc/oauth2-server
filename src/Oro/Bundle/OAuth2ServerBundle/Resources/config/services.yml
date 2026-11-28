@@ -169,8 +169,14 @@ services:
         public: false
         tags: [validator.constraint_validator]
 
+    Oro\Bundle\OAuth2ServerBundle\Security\ClientOwnerEligibilityChecker:
+      arguments:
+        - '@doctrine'
+
     Oro\Bundle\OAuth2ServerBundle\Validator\Constraints\ClientOwnerValidator:
         public: false
+        arguments:
+            - '@Oro\Bundle\OAuth2ServerBundle\Security\ClientOwnerEligibilityChecker'
         tags: [validator.constraint_validator]
 
     oro_oauth2_server.encryption_keys_existence_checker:
@@ -488,3 +494,10 @@ services:
         class: Oro\Bundle\OAuth2ServerBundle\ProtectedResource\ProtectedResourceProvider
         arguments:
             - !abstract '$resources defined in Oro\Bundle\OAuth2ServerBundle\DependencyInjection\OroOAuth2ServerExtension'
+
+    oro_oauth2_server.autocomplete.service_account_user_search_handler:
+        class: Oro\Bundle\OAuth2ServerBundle\Autocomplete\ServiceAccountUserSearchHandler
+        arguments:
+            - '@oro_user.autocomplete.user.search_acl_handler'
+        tags:
+            - { name: oro_form.autocomplete.search_handler, alias: oauth2_service_account_users }

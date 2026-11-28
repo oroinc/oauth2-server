@@ -1,18 +1,38 @@
 {% extends '@OroUI/actions/update.html.twig' %}
 {% import '@OroUI/macros.html.twig' as UI %}
 
-{% oro_title_set({ params : {"%application.name%": form.vars.data.name} }) %}
+{% oro_title_set({ params : {"%application.name%": entity.name} }) %}
+
+{% block content %}
+    {% if editingBlocked|default(false) %}
+        {% set titleButtonsBlock %}
+            {{ UI.cancelButton(path('oro_oauth2_index')) }}
+        {% endset %}
+
+        <div class="container-fluid page-title">
+            <div class="navigation navbar-extra navbar-extra-right">
+                {{ block('pageHeader') }}
+            </div>
+        </div>
+
+        <div class="container-fluid">
+            {% include '@OroOAuth2Server/Client/updateNotAllowedMessage.html.twig' %}
+        </div>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock content %}
 
 {% block navButtons %}
-    {{ UI.cancelButton(path(form.vars.data.frontend ? 'oro_oauth2_frontend_index' : 'oro_oauth2_index')) }}
+    {{ UI.cancelButton(path(entity.frontend ? 'oro_oauth2_frontend_index' : 'oro_oauth2_index')) }}
 
     {% set html = UI.saveAndCloseButton({
-        'route': form.vars.data.frontend ? 'oro_oauth2_frontend_view' : 'oro_oauth2_view',
+        'route': entity.frontend ? 'oro_oauth2_frontend_view' : 'oro_oauth2_view',
         'params': {'id': '$id'}
     }) %}
 
     {% set html = html ~ UI.saveAndStayButton({
-        'route': form.vars.data.frontend ? 'oro_oauth2_frontend_update' : 'oro_oauth2_update',
+        'route': entity.frontend ? 'oro_oauth2_frontend_update' : 'oro_oauth2_update',
         'params': {'id': '$id'}
     }) %}
     {{ UI.dropdownSaveButton({'html': html}) }}
@@ -20,7 +40,7 @@
 
 {% block pageHeader %}
     {% set title = 'oro.ui.update_entity'|trans({'%entityName%':
-        (form.vars.data.frontend
+        (entity.frontend
             ? 'oro.oauth2server.client.entity_frontend_label'
             : 'oro.oauth2server.client.entity_label'
         )|trans

@@ -7,6 +7,7 @@ use Oro\Bundle\OAuth2ServerBundle\Entity\Manager\ClientManager;
 use Oro\Bundle\OAuth2ServerBundle\Security\ApiFeatureChecker;
 use Oro\Bundle\OAuth2ServerBundle\Security\EncryptionKeysExistenceChecker;
 use Oro\Bundle\UIBundle\Event\BeforeViewRenderEvent;
+use Oro\Bundle\UserBundle\Entity\User;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -76,7 +77,7 @@ class AddClientsToViewPageListener
                 'encryptionKeysExist' =>
                     $this->encryptionKeysExistenceChecker->isPrivateKeyExist()
                     && $this->encryptionKeysExistenceChecker->isPublicKeyExist(),
-                'creationGranted'     => $this->clientManager->isCreationGranted(),
+                'creationGranted' => $this->canCreateClientFor($entity),
                 'entityClass'         => $entityClass,
                 'entityId'            => $entityId
             ]
@@ -107,5 +108,14 @@ class AddClientsToViewPageListener
         }
 
         return $entityClass;
+    }
+
+    private function canCreateClientFor(object $entity): bool
+    {
+        if ($entity instanceof User && !$entity->isServiceAccount()) {
+            return false;
+        }
+
+        return $this->clientManager->isCreationGranted();
     }
 }
