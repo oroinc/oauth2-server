@@ -12,6 +12,7 @@ use Oro\Bundle\OAuth2ServerBundle\Entity\Manager\ClientManager;
 use Oro\Bundle\OAuth2ServerBundle\Form\Type\ClientType;
 use Oro\Bundle\OAuth2ServerBundle\Form\Type\SystemClientType;
 use Oro\Bundle\OAuth2ServerBundle\Security\ApiFeatureChecker;
+use Oro\Bundle\OAuth2ServerBundle\Security\ClientOwnerEligibilityChecker;
 use Oro\Bundle\OAuth2ServerBundle\Security\EncryptionKeysExistenceChecker;
 use Oro\Bundle\SecurityBundle\Attribute\CsrfProtection;
 use Oro\Bundle\UserBundle\Entity\User;
@@ -23,6 +24,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -57,7 +59,8 @@ class ClientController extends AbstractController
             ManagerRegistry::class,
             AccessTokenClient::class,
             ApiFeatureChecker::class,
-            FeatureChecker::class
+            FeatureChecker::class,
+            ClientOwnerEligibilityChecker::class,
         ]);
     }
 
@@ -300,6 +303,16 @@ class ClientController extends AbstractController
         $this->checkClientEnabled($entity);
         $this->checkModificationAccess($entity);
 
+        if (!$this->container->get(ClientOwnerEligibilityChecker::class)->isEligible($entity)) {
+            throw new BadRequestHttpException(
+                $this->getTranslator()->trans(
+                    'oro.oauth2server.client.owner.not_service_account.message',
+                    [],
+                    'validators'
+                )
+            );
+        }
+
         $this->getClientManager()->activateClient($entity);
 
         return new JsonResponse(['successful' => true]);
@@ -332,6 +345,17 @@ class ClientController extends AbstractController
         ?string $ownerEntityClass = null,
         ?int $ownerEntityId = null
     ): array|RedirectResponse {
+        if (
+            null !== $entity->getId()
+            && !$this->container->get(ClientOwnerEligibilityChecker::class)->isEligible($entity)
+        ) {
+            return [
+                'entity' => $entity,
+                'editingBlocked' => true,
+                'isWidgetContext' => (bool)$request->get('_wid', false),
+            ];
+        }
+
         return $this->container->get(UpdateHandlerFacade::class)->update(
             $entity,
             $this->getForm($entity, $isSystemOAuthApplication, $grantTypes, $type),

@@ -1,4 +1,7 @@
+aliases:
+    oro/select2-service-account-user-autocomplete-component$: orooauth2server/js/components/select2-service-account-user-autocomplete-component
 dynamic-imports:
     orointegration:
+        - oro/select2-service-account-user-autocomplete-component
         - orooauth2server/js/views/client-grant-view
         - orooauth2server/js/views/api-types-view

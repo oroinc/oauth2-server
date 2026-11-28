@@ -5,6 +5,7 @@ namespace Oro\Bundle\OAuth2ServerBundle\Tests\Functional;
 use Oro\Bundle\OAuth2ServerBundle\Entity\Client;
 use Oro\Bundle\OAuth2ServerBundle\Tests\Functional\DataFixtures\LoadClientCredentialsClient;
 use Oro\Bundle\TestFrameworkBundle\Tests\Functional\DataFixtures\LoadUser;
+use Oro\Bundle\UserBundle\Entity\User;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -55,6 +56,19 @@ class ClientCredentialsOAuthServerTest extends OAuthServerTestCase
 
     public function testGetAuthToken(): void
     {
+        /** @var Client $client */
+        $client = $this->getReference(LoadClientCredentialsClient::OAUTH_CLIENT_REFERENCE);
+
+        self::assertSame(User::class, $client->getOwnerEntityClass());
+
+        $owner = self::getContainer()
+            ->get('doctrine')
+            ->getRepository(User::class)
+            ->find($client->getOwnerEntityId());
+
+        self::assertNotNull($owner);
+        self::assertFalse($owner->isServiceAccount());
+
         $startDateTime = new \DateTime('now', new \DateTimeZone('UTC'));
 
         $response = $this->sendAccessTokenRequest();
@@ -72,7 +86,6 @@ class ClientCredentialsOAuthServerTest extends OAuthServerTestCase
         self::assertEquals('RS256', $accessTokenFirstPart['alg']);
         self::assertEquals(LoadClientCredentialsClient::OAUTH_CLIENT_ID, $accessTokenSecondPart['aud']);
 
-        $client = $this->getReference(LoadClientCredentialsClient::OAUTH_CLIENT_REFERENCE);
         self::assertClientLastUsedValueIsCorrect($startDateTime, $client);
     }
 

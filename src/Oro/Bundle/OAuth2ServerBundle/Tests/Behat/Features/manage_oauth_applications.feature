@@ -9,6 +9,7 @@ Feature: Manage OAuth Applications
 
   Scenario: Feature Background
     Given I enable API
+    And the administrator is a Service account
     And I login as administrator
     And go to System/User Management/Users
     And click view John in grid
