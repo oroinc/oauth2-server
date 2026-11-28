@@ -90,14 +90,20 @@ class AddClientsToViewPageListenerTest extends \PHPUnit\Framework\TestCase
         self::assertEquals($data, $event->getData());
     }
 
-    public function testAddOAuth2ClientsForSupportedOwner()
-    {
+    /**
+     * @dataProvider supportedOwnerDataProvider
+     */
+    public function testAddOAuth2ClientsForSupportedOwner(
+        bool $isServiceAccount,
+        bool $hasCreatePermission,
+        bool $creationGranted
+    ): void {
         $environment = $this->createMock(Environment::class);
         $data = ['dataBlocks' => [['title' => 'test']]];
         $entity = $this->createMock(User::class);
+        $entity->method('isServiceAccount')->willReturn($isServiceAccount);
         $entityClass = User::class;
         $entityId = 123;
-        $creationGranted = true;
         $clientsTitle = 'Clients';
         $clientsData = 'clients data';
 
@@ -111,9 +117,10 @@ class AddClientsToViewPageListenerTest extends \PHPUnit\Framework\TestCase
             ->method('isEnabledByClientOwnerClass')
             ->with($entityClass)
             ->willReturn(true);
-        $this->clientManager->expects(self::once())
+        $this->clientManager
+            ->expects($isServiceAccount ? self::once() : self::never())
             ->method('isCreationGranted')
-            ->willReturn($creationGranted);
+            ->willReturn($hasCreatePermission);
         $this->clientManager->expects(self::once())
             ->method('isViewGranted')
             ->willReturn(true);
@@ -155,6 +162,7 @@ class AddClientsToViewPageListenerTest extends \PHPUnit\Framework\TestCase
         $environment = $this->createMock(Environment::class);
         $data = ['dataBlocks' => [['title' => 'test']]];
         $entity = $this->createMock(User::class);
+        $entity->method('isServiceAccount')->willReturn(true);
         $entityClass = User::class;
         $entityId = 123;
         $creationGranted = true;
@@ -215,6 +223,7 @@ class AddClientsToViewPageListenerTest extends \PHPUnit\Framework\TestCase
         $environment = $this->createMock(Environment::class);
         $data = ['dataBlocks' => [['title' => 'test']]];
         $entity = $this->createMock(User::class);
+        $entity->method('isServiceAccount')->willReturn(true);
         $entityClass = User::class;
         $entityId = 123;
         $creationGranted = true;
@@ -267,5 +276,14 @@ class AddClientsToViewPageListenerTest extends \PHPUnit\Framework\TestCase
             'subblocks' => [['data' => [$clientsData]]]
         ];
         self::assertEquals($expectedData, $event->getData());
+    }
+
+    public function supportedOwnerDataProvider(): array
+    {
+        return [
+            'service account with permission' => [true, true, true],
+            'regular user' => [false, true, false],
+            'service account without permission' => [true, false, false],
+        ];
     }
 }

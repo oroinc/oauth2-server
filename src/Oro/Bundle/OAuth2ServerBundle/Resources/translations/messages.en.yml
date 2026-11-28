@@ -32,6 +32,9 @@ oro:
             salt:
                 label: Client Secret Salt
                 description: A string that is used as a salt to encode the client secret.
+            owner:
+                service_account:
+                    description: Only users marked as Service Accounts can be selected as owners of Client Credentials applications.
             owner_entity_class:
                 label: Owner Entity Class
                 description: The class of the entity the application belongs to.
@@ -75,6 +78,10 @@ oro:
                 edit_title: Edit OAuth Application
             created_message: OAuth application has been created.
             updated_message: OAuth application has been updated.
+            edit_not_allowed_message: >-
+                This OAuth application cannot be edited because it is associated with a standard user account
+                rather than a service account. To make changes, an administrator must either reclassify
+                the owner account as a service account or create a new application under a service account.
             created_warning_message: Please copy <strong>Client Secret</strong> and save it somewhere safe. For security reasons, we cannot show it to you again.
             datagrid:
                 entity_hint: OAuth Applications
