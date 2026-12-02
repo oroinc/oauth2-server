@@ -30,8 +30,12 @@ class OAuthUserChecker
      *
      * @throws OAuthServerException if the given user cannot log in to the system
      */
-    public function checkUser(UserInterface $user): void
+    public function checkUser(?UserInterface $user): void
     {
+        if (null === $user) {
+            throw OAuthServerException::invalidGrant();
+        }
+
         try {
             $this->userChecker->checkPreAuth($user);
             $this->userChecker->checkPostAuth($user);

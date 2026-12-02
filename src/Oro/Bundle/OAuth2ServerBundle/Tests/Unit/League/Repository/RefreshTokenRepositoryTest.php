@@ -35,11 +35,7 @@ class RefreshTokenRepositoryTest extends TestCase
         $this->userLoader = $this->createMock(UserLoaderInterface::class);
         $this->userChecker = $this->createMock(OAuthUserChecker::class);
 
-        $this->repository = new RefreshTokenRepository(
-            $this->doctrine,
-            $this->userLoader,
-            $this->userChecker
-        );
+        $this->repository = new RefreshTokenRepository($this->doctrine, $this->userLoader, $this->userChecker);
     }
 
     private function expectGetEntityManager(): EntityManagerInterface&MockObject
@@ -221,7 +217,10 @@ class RefreshTokenRepositoryTest extends TestCase
             ->with(['identifier' => 'test_id'])
             ->willReturn(null);
 
-        self::assertTrue($this->repository->isRefreshTokenRevoked('test_id'));
+        $this->expectException(OAuthServerException::class);
+        $this->expectExceptionCode(10);
+
+        $this->repository->isRefreshTokenRevoked('test_id');
     }
 
     public function testIsRefreshTokenRevokedOnNonExistingRevokedToken(): void
