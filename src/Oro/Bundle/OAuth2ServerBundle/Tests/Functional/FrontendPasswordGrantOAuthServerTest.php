@@ -3,6 +3,8 @@
 namespace Oro\Bundle\OAuth2ServerBundle\Tests\Functional;
 
 use Oro\Bundle\CustomerBundle\Entity\CustomerUser;
+use Oro\Bundle\OAuth2ServerBundle\Entity\AccessToken;
+use Oro\Bundle\OAuth2ServerBundle\Entity\RefreshToken;
 use Oro\Bundle\OAuth2ServerBundle\Tests\Functional\DataFixtures\LoadFrontendPasswordGrantClient;
 use Oro\Bundle\OAuth2ServerBundle\Tests\Functional\DataFixtures\LoadPasswordGrantClient;
 use Oro\Bundle\TestFrameworkBundle\Tests\Functional\DataFixtures\LoadUser;
@@ -173,11 +175,7 @@ class FrontendPasswordGrantOAuthServerTest extends OAuthServerTestCase
     ): void {
         $this->setFrontendClientOwner('grzegorz.brzeczyszczykiewicz@example.com');
 
-        $responseContent = $this->sendFrontendPasswordAccessTokenRequest(
-            $userName,
-            $password,
-            $expectedStatusCode
-        );
+        $responseContent = $this->sendFrontendPasswordAccessTokenRequest($userName, $password, $expectedStatusCode);
 
         if ($tokenExpected) {
             self::assertArrayHasKey('access_token', $responseContent);
@@ -235,10 +233,7 @@ class FrontendPasswordGrantOAuthServerTest extends OAuthServerTestCase
 
     public function testApiFrontendRequestOutsideCurrentClientOwnerScopeShouldReturnUnauthorized(): void
     {
-        $accessToken = $this->sendFrontendPasswordAccessTokenRequest(
-            'orphan.user@test.com',
-            'pass'
-        );
+        $accessToken = $this->sendFrontendPasswordAccessTokenRequest('orphan.user@test.com', 'pass');
         $this->setFrontendClientOwner('grzegorz.brzeczyszczykiewicz@example.com');
         /** @var CustomerUser $customerUser */
         $customerUser = $this->getReference('grzegorz.brzeczyszczykiewicz@example.com');
@@ -265,10 +260,7 @@ class FrontendPasswordGrantOAuthServerTest extends OAuthServerTestCase
             ['HTTP_AUTHORIZATION' => $authorizationHeader]
         );
 
-        $this->assertResponseContains(
-            ['data' => ['type' => 'users', 'id' => '<toString(@user->id)>']],
-            $response
-        );
+        $this->assertResponseContains(['data' => ['type' => 'users', 'id' => '<toString(@user->id)>']], $response);
     }
 
     public function testFrontendGetAuthTokenWithBackendCredentialsShouldReturnBadRequestStatusCode()
@@ -492,5 +484,75 @@ class FrontendPasswordGrantOAuthServerTest extends OAuthServerTestCase
             ['HTTP_AUTHORIZATION' => $refreshedAuthorizationHeader]
         );
         $this->assertResponseContains($expectedData, $response);
+    }
+
+    /**
+     * @dataProvider customerUserChangeDataProvider
+     */
+    public function testTokensAfterCustomerUserChange(string $change): void
+    {
+        $userName = 'grzegorz.brzeczyszczykiewicz@example.com';
+
+        /** @var CustomerUser $user */
+        $user = $this->getReference($userName);
+        $userId = $user->getId();
+
+        $tokens = $this->sendFrontendPasswordAccessTokenRequest($userName, 'test');
+
+        $em = $this->getEntityManager();
+        $accessToken = $em->getRepository(AccessToken::class)
+            ->findOneBy(['userIdentifier' => $userName]);
+
+        self::assertNotNull($accessToken);
+
+        $accessTokenId = $accessToken->getId();
+
+        switch ($change) {
+            case 'password':
+                $user->setPassword('changed-password-hash');
+                break;
+            case 'email':
+                $user->setEmail('changed-email@example.com');
+                break;
+            case 'remove':
+                $em->remove($user);
+                break;
+        }
+
+        $em->flush();
+
+        self::assertSame(0, $em->getRepository(AccessToken::class)->count(['id' => $accessTokenId]));
+
+        self::assertSame(0, $em->getRepository(RefreshToken::class)->count(['accessToken' => $accessTokenId]));
+
+        $response = $this->frontendGet(
+            ['entity' => 'customerusers', 'id' => $userId],
+            [],
+            ['HTTP_AUTHORIZATION' => sprintf('Bearer %s', $tokens['access_token'])],
+            false
+        );
+
+        self::assertResponseStatusCodeEquals($response, Response::HTTP_UNAUTHORIZED);
+
+        $refreshedToken = $this->sendTokenRequest(
+            [
+                'grant_type' => 'refresh_token',
+                'client_id' => LoadFrontendPasswordGrantClient::OAUTH_CLIENT_ID,
+                'client_secret' => LoadFrontendPasswordGrantClient::OAUTH_CLIENT_SECRET,
+                'refresh_token' => $tokens['refresh_token']
+            ],
+            Response::HTTP_BAD_REQUEST
+        );
+
+        self::assertSame('invalid_grant', $refreshedToken['error']);
+    }
+
+    public static function customerUserChangeDataProvider(): array
+    {
+        return [
+            'password changed' => ['password'],
+            'email changed' => ['email'],
+            'customer user removed' => ['remove']
+        ];
     }
 }

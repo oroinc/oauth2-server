@@ -2,7 +2,9 @@
 
 namespace Oro\Bundle\OAuth2ServerBundle\Tests\Functional;
 
+use Oro\Bundle\OAuth2ServerBundle\Entity\AccessToken;
 use Oro\Bundle\OAuth2ServerBundle\Entity\Client;
+use Oro\Bundle\OAuth2ServerBundle\Entity\RefreshToken;
 use Oro\Bundle\OAuth2ServerBundle\Tests\Functional\DataFixtures\LoadPasswordGrantClient;
 use Oro\Bundle\TestFrameworkBundle\Tests\Functional\DataFixtures\LoadUser;
 use Oro\Bundle\UserBundle\Entity\User;
@@ -361,10 +363,7 @@ class PasswordGrantOAuthServerTest extends OAuthServerTestCase
             [],
             ['HTTP_AUTHORIZATION' => $refreshedAuthorizationHeader]
         );
-        $this->assertResponseContains(
-            ['data' => ['type' => 'users', 'id' => '<toString(@user->id)>']],
-            $response
-        );
+        $this->assertResponseContains(['data' => ['type' => 'users', 'id' => '<toString(@user->id)>']], $response);
     }
 
     public function testGetRefreshedAuthTokenForDeactivatedUserShouldReturnUnauthorizedStatusCode()
@@ -423,6 +422,89 @@ class PasswordGrantOAuthServerTest extends OAuthServerTestCase
         );
     }
 
+    /**
+     * @dataProvider userChangeDataProvider
+     */
+    public function testTokensAfterUserChange(string $change, bool $tokensInvalidated): void
+    {
+        $user = $this->createTestUser();
+        $userName = $user->getUserIdentifier();
+        $userId = $user->getId();
+
+        $tokens = $this->sendPasswordAccessTokenRequest($userName, $userName);
+
+        $em = $this->getEntityManager();
+        $accessToken = $em->getRepository(AccessToken::class)
+            ->findOneBy(['userIdentifier' => $userName]);
+
+        self::assertNotNull($accessToken);
+
+        $accessTokenId = $accessToken->getId();
+
+        switch ($change) {
+            case 'password':
+                $user->setPassword('changed-password-hash');
+                break;
+            case 'username':
+                $user->setUsername('changed-username');
+                break;
+            case 'remove':
+                $em->remove($user);
+                break;
+            case 'firstName':
+                $user->setFirstName('Changed First Name');
+                break;
+        }
+
+        $em->flush();
+
+        self::assertSame(
+            $tokensInvalidated ? 0 : 1,
+            $em->getRepository(AccessToken::class)
+                ->count(['id' => $accessTokenId])
+        );
+
+        self::assertSame(
+            $tokensInvalidated ? 0 : 1,
+            $em->getRepository(RefreshToken::class)
+                ->count(['accessToken' => $accessTokenId])
+        );
+
+        $response = $this->get(
+            ['entity' => 'users', 'id' => (string)$userId],
+            [],
+            ['HTTP_AUTHORIZATION' => sprintf('Bearer %s', $tokens['access_token'])],
+            false
+        );
+
+        self::assertResponseStatusCodeEquals(
+            $response,
+            $tokensInvalidated ? Response::HTTP_UNAUTHORIZED : Response::HTTP_OK
+        );
+
+        $refreshedToken = $this->sendRefreshAccessTokenRequest(
+            $tokens['refresh_token'],
+            $tokensInvalidated ? Response::HTTP_BAD_REQUEST : Response::HTTP_OK
+        );
+
+        if ($tokensInvalidated) {
+            self::assertSame('invalid_grant', $refreshedToken['error']);
+        } else {
+            self::assertArrayHasKey('access_token', $refreshedToken);
+            self::assertArrayHasKey('refresh_token', $refreshedToken);
+        }
+    }
+
+    public static function userChangeDataProvider(): array
+    {
+        return [
+            'password changed' => ['password', true],
+            'username changed' => ['username', true],
+            'user removed' => ['remove', true],
+            'first name changed' => ['firstName', false]
+        ];
+    }
+
     private function sendPasswordAccessTokenRequest(
         string $userName,
         string $password,
@@ -451,5 +533,32 @@ class PasswordGrantOAuthServerTest extends OAuthServerTestCase
             ],
             $expectedStatusCode
         );
+    }
+
+    private function createTestUser(): User
+    {
+        /** @var User $admin */
+        $admin = $this->getReference(LoadUser::USER);
+
+        $user = new User();
+        $user->setUsername('oauth_token_test_user');
+        $user->setEmail('oauth_token_test_user@example.com');
+        $user->setFirstName('OAuth');
+        $user->setLastName('Test');
+        $user->setPlainPassword('oauth_token_test_user');
+        $user->setEnabled(true);
+
+        $user->setOrganization($admin->getOrganization());
+        $user->addOrganization($admin->getOrganization());
+        $user->setOwner($admin->getOwner());
+        $user->addBusinessUnit($admin->getOwner());
+
+        foreach ($admin->getUserRoles() as $role) {
+            $user->addUserRole($role);
+        }
+
+        self::getContainer()->get('oro_user.manager')->updateUser($user);
+
+        return $user;
     }
 }
