@@ -111,7 +111,12 @@ class AuthCodeRepository implements AuthCodeRepositoryInterface
 
     protected function checkUser(UserLoaderInterface $userLoader, string $userIdentifier): void
     {
-        $this->userChecker->checkUser($userLoader->loadUser($userIdentifier));
+        $user = $userLoader->loadUser($userIdentifier);
+        if (null === $user) {
+            throw OAuthServerException::invalidGrant();
+        }
+
+        $this->userChecker->checkUser($user);
     }
 
     private function findAuthCodeEntity(EntityManagerInterface $em, string $codeId): ?AuthCode

@@ -74,6 +74,20 @@ services:
         arguments:
             - '@doctrine'
 
+    oro_oauth2_server.user_token_cleaner:
+        class: Oro\Bundle\OAuth2ServerBundle\Entity\Cleaner\UserTokenCleaner
+        public: false
+        arguments:
+            - '@doctrine'
+
+    oro_oauth2_server.event_listener.user_token_cleanup:
+        class: Oro\Bundle\OAuth2ServerBundle\EventListener\UserTokenCleanupListener
+        arguments:
+            - '@oro_oauth2_server.user_token_cleaner'
+        tags:
+            - { name: doctrine.orm.entity_listener, entity: Oro\Bundle\UserBundle\Entity\User, event: preUpdate }
+            - { name: doctrine.orm.entity_listener, entity: Oro\Bundle\UserBundle\Entity\User, event: postRemove }
+
     oro_oauth2_server.listener.add_clients_to_view_page:
         class: Oro\Bundle\OAuth2ServerBundle\EventListener\AddClientsToViewPageListener
         arguments:
