@@ -58,4 +58,17 @@ class OAuthUserCheckerTest extends TestCase
 
         $this->oauthUserChecker->checkUser($user);
     }
+
+    public function testCheckUserWithNullShouldThrowException(): void
+    {
+        $this->userChecker->expects(self::never())
+            ->method('checkPreAuth');
+        $this->userChecker->expects(self::never())
+            ->method('checkPostAuth');
+
+        $this->expectException(OAuthServerException::class);
+        $this->expectExceptionCode(10);
+
+        $this->oauthUserChecker->checkUser(null);
+    }
 }
