@@ -86,9 +86,11 @@ class RefreshTokenRepository implements RefreshTokenRepositoryInterface
     {
         $refreshToken = $this->findRefreshTokenEntity($this->getEntityManager(), $tokenId);
 
-        return
-            null === $refreshToken
-            || $refreshToken->isRevoked();
+        if (null === $refreshToken) {
+            throw OAuthServerException::invalidGrant();
+        }
+
+        return $refreshToken->isRevoked();
     }
 
     protected function getUserLoader(RefreshToken $token): UserLoaderInterface
@@ -98,7 +100,12 @@ class RefreshTokenRepository implements RefreshTokenRepositoryInterface
 
     protected function checkUser(UserLoaderInterface $userLoader, string $userIdentifier): void
     {
-        $this->userChecker->checkUser($userLoader->loadUser($userIdentifier));
+        $user = $userLoader->loadUser($userIdentifier);
+        if (null === $user) {
+            throw OAuthServerException::invalidGrant();
+        }
+
+        $this->userChecker->checkUser($user);
     }
 
     private function findRefreshTokenEntity(EntityManagerInterface $em, string $tokenId): ?RefreshToken

@@ -75,6 +75,16 @@ class OroOAuth2ServerExtension extends Extension implements PrependExtensionInte
         $loader->load('controllers.yml');
         if (class_exists('Oro\Bundle\CustomerBundle\OroCustomerBundle')) {
             $loader->load('services_frontend.yml');
+
+            $container->getDefinition('oro_oauth2_server.event_listener.user_token_cleanup')
+                ->addTag('doctrine.orm.entity_listener', [
+                    'entity' => 'Oro\Bundle\CustomerBundle\Entity\CustomerUser',
+                    'event' => 'preUpdate'
+                ])
+                ->addTag('doctrine.orm.entity_listener', [
+                    'entity' => 'Oro\Bundle\CustomerBundle\Entity\CustomerUser',
+                    'event' => 'postRemove'
+                ]);
         } else {
             $loader->load('services_no_frontend.yml');
         }

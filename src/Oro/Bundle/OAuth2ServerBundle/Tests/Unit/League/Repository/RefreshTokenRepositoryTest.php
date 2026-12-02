@@ -40,11 +40,7 @@ class RefreshTokenRepositoryTest extends \PHPUnit\Framework\TestCase
         $this->userLoader = $this->createMock(UserLoaderInterface::class);
         $this->userChecker = $this->createMock(OAuthUserChecker::class);
 
-        $this->repository = new RefreshTokenRepository(
-            $this->doctrine,
-            $this->userLoader,
-            $this->userChecker
-        );
+        $this->repository = new RefreshTokenRepository($this->doctrine, $this->userLoader, $this->userChecker);
     }
 
     /**
@@ -233,7 +229,33 @@ class RefreshTokenRepositoryTest extends \PHPUnit\Framework\TestCase
             ->with(['identifier' => 'test_id'])
             ->willReturn(null);
 
-        self::assertTrue($this->repository->isRefreshTokenRevoked('test_id'));
+        $this->expectException(OAuthServerException::class);
+        $this->expectExceptionCode(10);
+
+        $this->repository->isRefreshTokenRevoked('test_id');
+    }
+
+    public function testIsRefreshTokenRevokedForNonExistingUser(): void
+    {
+        $accessToken = new AccessToken('test_id', new \DateTime(), ['test_scope'], new Client(), 'user_id');
+        $refreshToken = new RefreshToken('test_id', new \DateTime(), $accessToken);
+
+        $repository = $this->expectGetRepository(RefreshToken::class);
+        $repository->expects(self::once())
+            ->method('findOneBy')
+            ->with(['identifier' => 'test_id'])
+            ->willReturn($refreshToken);
+        $this->userLoader->expects(self::once())
+            ->method('loadUser')
+            ->with('user_id')
+            ->willReturn(null);
+        $this->userChecker->expects(self::never())
+            ->method('checkUser');
+
+        $this->expectException(OAuthServerException::class);
+        $this->expectExceptionCode(10);
+
+        $this->repository->isRefreshTokenRevoked('test_id');
     }
 
     public function testIsRefreshTokenRevokedOnNonExistingRevokedToken()
