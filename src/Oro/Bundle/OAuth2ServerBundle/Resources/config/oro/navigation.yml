@@ -25,3 +25,6 @@ navigation:
         oro_oauth2_frontend_update: '%application.name% - oro.ui.edit'
         oro_oauth2_create: 'oro.ui.create'
         oro_oauth2_frontend_create: 'oro.ui.create'
+        oauth_oro_customer_customer_user_security_login: 'oro.customer.customeruser.profile.login'
+        oauth_oro_customer_frontend_customer_user_reset_request: 'oro.customer.customeruser.profile.forgot_password'
+        oauth_oro_customer_frontend_customer_user_reset_check_email: 'oro.customer.customeruser.profile.check_email.title'
