@@ -27,7 +27,7 @@ class OldApiAccessRequestListener
             return;
         }
 
-        if (preg_match($this->apiPattern, $event->getRequest()->getPathInfo()) !== 1) {
+        if (preg_match($this->apiPattern, rawurldecode($event->getRequest()->getPathInfo())) !== 1) {
             return;
         }
 

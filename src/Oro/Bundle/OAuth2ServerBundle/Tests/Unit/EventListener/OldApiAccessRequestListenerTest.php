@@ -63,6 +63,19 @@ class OldApiAccessRequestListenerTest extends TestCase
         $this->listener->onKernelRequest($this->getRequestEvent('/api/rest'));
     }
 
+    public function testOnKernelRequestForPercentEncodedApiRequestAndAccessDenied(): void
+    {
+        $this->expectException(AccessDeniedHttpException::class);
+        $this->expectExceptionMessage('This API is not accessible via the current OAuth2 token.');
+
+        $this->accessChecker->expects(self::once())
+            ->method('isAccessGranted')
+            ->with(new RequestType([]))
+            ->willReturn(false);
+
+        $this->listener->onKernelRequest($this->getRequestEvent('/api/r%65st/latest/users'));
+    }
+
     public function testOnKernelRequestForApiRequestAndAccessGranted(): void
     {
         $this->accessChecker->expects(self::once())
